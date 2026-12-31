@@ -9,13 +9,11 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build
         run: |
-          unzip -o "$(ls *.zip | head -1)" -d src
-          cd src
           APP=build/Payload/VanDinhKyDao.app
           mkdir -p "$APP"
           xcrun -sdk iphoneos swiftc -target arm64-apple-ios15.0 -parse-as-library -O ios/App.swift -o "$APP/VanDinhKyDao"
           cp ios/Info.plist ios/*.png web/index.html "$APP/"
-          cd build && zip -qr ../../VanDinhKyDao.ipa Payload
+          cd build && zip -qr ../VanDinhKyDao.ipa Payload
       - uses: actions/upload-artifact@v4
         with:
           name: VanDinhKyDao-ipa
