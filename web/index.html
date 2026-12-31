@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vân Đỉnh Kỳ Đạo</title>
+<meta name="claude:search" content="Trò chơi cờ vây 9x9, 13x13, 19x19 phong cách tu tiên (Cloud Peak Go, Go/Weiqi). Người học giải bài tập từ khí, atari, Ko đến bắt thang, lưới, sát nhãn; đấu với bot hoặc hai người. Giao diện thủy mặc cổ phong.">
+<style>
+:root{--bg:#0f1419;--panel:#171e25;--line:#2c3640;--ink:#e8e2d4;--dim:#98a0a6;--jade:#5fc7a0;--gold:#c9a24e;--warn:#e08a6a;--wood1:#d6b07a;--wood2:#c09458;--grid:#3a2a16}
+:root[data-theme=light]{--bg:#f4efe6;--panel:#fbf8f1;--line:#d9cfbc;--ink:#22201c;--dim:#6d665b;--jade:#22795a;--gold:#8a6a1f;--warn:#a84a2a}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 "Noto Serif",Cambria,"Times New Roman",serif;min-height:100vh;transition:background .3s}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:1120px;margin:auto;padding:14px 16px 8px}
+h1{font-size:21px;letter-spacing:.16em;color:var(--gold);font-weight:600}
+h1 small{display:block;font-size:11px;letter-spacing:.3em;color:var(--dim);font-weight:400}
+button{font:inherit;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:6px;padding:7px 10px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--gold)}
+button:focus-visible{outline:2px solid var(--jade);outline-offset:2px}
+button:disabled{opacity:.38;cursor:default}
+button.on{border-color:var(--jade);color:var(--jade)}
+button.primary{background:var(--gold);border-color:var(--gold);color:#17120a;font-weight:600}
+main{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:18px;max-width:1120px;margin:auto;padding:8px 16px 30px;align-items:start}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}header .tools button{padding:5px 8px;font-size:13px}h1{font-size:17px}}
+#boardWrap{position:relative;width:100%;max-width:min(680px,calc(100vh - 130px));min-width:0;margin:0 auto;aspect-ratio:1;position:sticky;top:8px}
+@media(max-width:860px){#boardWrap{max-width:560px;position:relative;top:0}}
+#board,#fx{position:absolute;inset:0;width:100%;height:100%}
+#board{border-radius:8px;box-shadow:0 18px 40px rgba(0,0,0,.38);touch-action:manipulation;user-select:none;cursor:pointer}
+#fx{pointer-events:none}
+aside{display:flex;flex-direction:column;gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.realm{display:flex;justify-content:space-between;gap:8px}
+.realm b{color:var(--gold)}
+.bar{height:7px;background:var(--line);border-radius:4px;margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--jade),var(--gold));transition:width .6s}
+.say{display:flex;gap:11px}
+.seal{flex:none;width:38px;height:38px;border-radius:50%;border:1px solid var(--gold);display:grid;place-items:center;color:var(--gold);font-size:19px}
+.say b{display:block;font-size:12px;color:var(--dim);font-weight:400}
+#say.warn{color:var(--warn)} #say.good{color:var(--jade)}
+#title{font-size:13px;color:var(--jade);margin-bottom:8px}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.btns .wide{grid-column:1/-1}
+#info{font-size:13px;color:var(--dim)}
+#info:empty{display:none}
+.tier{margin-top:8px}
+.tier h3{font-size:13px;font-weight:600;color:var(--gold)}
+.tier h3 span{color:var(--dim);font-weight:400}
+.tier button{display:block;width:100%;text-align:left;margin-top:5px;font-size:13px}
+.tier button.cur{border-color:var(--jade)}
+summary{cursor:pointer;color:var(--dim);font-size:13px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13px;margin-top:8px}
+dt{color:var(--gold)}
+#overlay{position:fixed;inset:0;background:rgba(5,8,10,.78);display:none;place-items:center;z-index:9;padding:20px}
+#overlay.show{display:grid}
+#overlay .card{text-align:center;max-width:380px;padding:30px 26px;border-color:var(--gold);animation:rise .5s ease-out}
+#overlay h2{color:var(--gold);letter-spacing:.12em;margin-bottom:8px}
+#overlay p{margin-bottom:18px}
+@keyframes rise{from{opacity:0;transform:scale(.9)}}
+.lib{animation:glow 1.4s ease-in-out infinite}
+.mark{animation:glow 1.1s ease-in-out infinite}
+@keyframes glow{50%{opacity:.4}}
+.drop{animation:drop .18s ease-out;transform-box:fill-box;transform-origin:center}
+@keyframes drop{from{transform:scale(1.25);opacity:.5}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+[hidden]{display:none!important}
+nav{display:flex;gap:6px;max-width:1120px;margin:auto;padding:0 16px 6px}
+nav button{flex:1}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+label{font-size:12px;color:var(--dim)}
+select,textarea,input[type=range]{display:block;width:100%;font:inherit;font-size:14px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px;margin-top:2px;accent-color:var(--gold)}
+#bNew{width:100%}
+#stats,#moveNo{font-size:12px;color:var(--dim);margin-top:6px}
+</style>
+</head>
+<body>
+<header>
+  <h1>VÂN ĐỈNH KỲ ĐẠO<small>CLOUD PEAK GO</small></h1>
+  <div class="tools" style="display:flex;gap:6px"><button id="bSound" title="Âm thanh">Âm: Bật</button><button id="bTheme">Sáng / Tối</button></div>
+</header>
+<nav><button id="tabStudy" class="on">Tu Luyện</button><button id="tabGame">Đối Chiến</button></nav>
+<main>
+  <div id="boardWrap">
+    <svg id="board" viewBox="0 0 600 600" role="img" aria-label="Huyền Thiên Kỳ Trận 9x9"></svg>
+    <canvas id="fx"></canvas>
+  </div>
+  <aside>
+    <div class="card">
+      <div class="realm"><b id="realm"></b><span id="tuvi"></span></div>
+      <div class="bar"><i id="bar"></i></div>
+    </div>
+    <div class="card">
+      <div id="title"></div>
+      <div class="say"><div class="seal">道</div><div><b>Kỳ Đạo Chân Nhân</b><div id="say" aria-live="polite"></div></div></div>
+    </div>
+    <div class="card" id="setup" hidden>
+      <div class="opts">
+        <label>Bàn<select id="oSize"><option value="9">9x9</option><option value="13">13x13</option><option value="19">19x19</option></select></label>
+        <label>Đối thủ<select id="oFoe"><option value="1">Tâm Ma sơ cấp</option><option value="2" selected>Tâm Ma trung cấp</option><option value="3">Tâm Ma cao cấp</option><option value="0">Hai người chơi</option></select></label>
+        <label>Ngươi cầm<select id="oColor"><option value="1">Hắc (đi trước)</option><option value="2">Bạch</option></select></label>
+        <label>Chấp quân<select id="oHand"><option value="0">Không</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+      </div>
+      <button id="bNew" class="primary">Khai cuộc mới</button>
+      <div id="stats"></div>
+    </div>
+    <div class="btns">
+      <button id="bNext" class="wide primary" hidden></button>
+      <button id="bUndo">Hồi Quang (đi lại)</button>
+      <button id="bHint">Thiên Nhãn (gợi ý)</button>
+      <button id="bEye">Linh Nhãn (xem khí)</button>
+      <button id="bPass">Thu Công (pass)</button>
+      <button id="bReset" class="wide">Đặt lại</button>
+      <button id="bEst" class="game">Thiên Cơ (ước điểm)</button>
+      <button id="bResign" class="game">Nhận thua</button>
+      <button id="bResume" class="wide game" hidden>Đánh tiếp (chưa kết toán)</button>
+    </div>
+    <div class="card" id="info"></div>
+    <div class="card" id="record" hidden><b>Kỳ Phổ (xem lại ván)</b>
+      <input type="range" id="replay" min="0" max="0" value="0" aria-label="Xem lại nước đi">
+      <div id="moveNo"></div>
+      <button id="bSgf">Chép SGF</button><textarea id="sgf" rows="3" readonly hidden></textarea>
+    </div>
+    <div class="card" id="pathCard"><b>Đạo Lộ</b><div id="path"></div></div>
+    <details class="card"><summary>Chú giải: tiếng tu tiên → thuật ngữ cờ vây</summary>
+      <dl>
+        <dt>Huyền Thiên Kỳ Trận</dt><dd>Bàn cờ 9x9</dd>
+        <dt>Hắc / Bạch Ngọc</dt><dd>Quân Đen / Trắng</dd>
+        <dt>Linh Khí</dt><dd>Khí (liberties)</dd>
+        <dt>Lâm Nguy, Tỏa Hồn</dt><dd>Atari (còn 1 khí)</dd>
+        <dt>Đoạt Phách, Trảm Yêu</dt><dd>Ăn quân (capture)</dd>
+        <dt>Tẩu Hỏa Nhập Ma</dt><dd>Tự sát (suicide), bị cấm</dd>
+        <dt>Thiên Kiếp Luân Hồi</dt><dd>Ko (cướp)</dd>
+        <dt>Song Nhãn Bất Diệt</dt><dd>Hai mắt (two eyes)</dd>
+        <dt>Thu Công</dt><dd>Bỏ lượt (pass)</dd>
+        <dt>Linh Địa</dt><dd>Đất và quân (area)</dd>
+        <dt>Thiên Đạo Bù Đắp</dt><dd>Komi 7,5 cho Trắng (0,5 khi chấp)</dd><dt>Thiên Thê</dt><dd>Bắt thang (ladder)</dd><dt>Thiên La Địa Võng</dt><dd>Bắt lưới (net)</dd><dt>Hồi Mã Thương</dt><dd>Snapback</dd>
+      </dl>
+    </details>
+  </aside>
+</main>
+<div id="overlay"><div class="card"><h2 id="ovTitle"></h2><p id="ovText"></p><button class="primary" id="ovBtn">Tiếp tục</button></div></div>
+
+<script id="goEngine">
+const goEngine = (() => {
+  const B = 1, W = 2, COLS = 'ABCDEFGHJKLMNOPQRST';
+  const cache = {};
+  function geo(len) {
+    if (cache[len]) return cache[len];
+    const N = Math.round(Math.sqrt(len));
+    const around = deltas => Array.from({length: len}, (_, i) => {
+      const x = i % N, y = (i / N) | 0;
+      return deltas.map(([dx, dy]) => [x + dx, y + dy]).filter(([a, b]) => a >= 0 && b >= 0 && a < N && b < N).map(([a, b]) => b * N + a);
+    });
+    return cache[len] = {N, NB: around([[1,0],[-1,0],[0,1],[0,-1]]), DG: around([[1,1],[-1,1],[1,-1],[-1,-1]])};
+  }
+  const idx = (s, N = 9) => (N - Number(s.slice(1))) * N + COLS.indexOf(s[0]);
+  const name = (i, N = 9) => COLS[i % N] + (N - ((i / N) | 0));
+  const other = c => 3 - c;
+
+  // DFS: nhóm quân liên thông và tập khí của nó
+  function group(board, i) {
+    const {NB} = geo(board.length), color = board[i], stones = [i], seen = new Set([i]), libs = new Set(), stack = [i];
+    while (stack.length) {
+      for (const n of NB[stack.pop()]) {
+        if (board[n] === 0) libs.add(n);
+        else if (board[n] === color && !seen.has(n)) { seen.add(n); stones.push(n); stack.push(n); }
+      }
+    }
+    return {color, stones, libs: [...libs]};
+  }
+
+  // seen: chuỗi (hoặc Set các chuỗi) thế cờ không được lặp lại: luật Ko / siêu Ko
+  function play(board, i, color, seen) {
+    if (board[i] !== 0) return {ok: false, reason: 'occupied'};
+    const b = board.slice(), captured = [];
+    b[i] = color;
+    for (const n of geo(b.length).NB[i]) {
+      if (b[n] !== other(color)) continue;
+      const g = group(b, n);
+      if (!g.libs.length) for (const s of g.stones) { b[s] = 0; captured.push(s); }
+    }
+    if (!group(b, i).libs.length) return {ok: false, reason: 'suicide'};
+    if (seen) { const k = b.join(''); if (typeof seen === 'string' ? k === seen : seen.has(k)) return {ok: false, reason: 'ko'}; }
+    return {ok: true, board: b, captured};
+  }
+
+  function isEye(board, i, color) {
+    const {NB, DG} = geo(board.length);
+    if (board[i] !== 0) return false;
+    for (const n of NB[i]) if (board[n] !== color) return false;
+    let bad = 0; for (const d of DG[i]) if (board[d] === 3 - color) bad++;
+    return DG[i].length === 4 ? bad < 2 : bad === 0;
+  }
+
+  // Luật Trung Quốc: quân sống + giao điểm trống chỉ giáp một màu
+  function score(board, dead = new Set(), komi = 7.5) {
+    const len = board.length, {NB} = geo(len), b = board.slice(); for (const d of dead) b[d] = 0;
+    const owner = new Array(len).fill(0), seen = new Set();
+    for (let i = 0; i < len; i++) {
+      if (b[i]) { owner[i] = b[i]; continue; }
+      if (seen.has(i)) continue;
+      const region = [i], stack = [i]; let touch = 0; seen.add(i);
+      while (stack.length) for (const n of NB[stack.pop()]) {
+        if (b[n]) touch |= b[n];
+        else if (!seen.has(n)) { seen.add(n); region.push(n); stack.push(n); }
+      }
+      if (touch === B || touch === W) for (const p of region) owner[p] = touch;
+    }
+    let black = 0, white = 0; for (const o of owner) { if (o === B) black++; else if (o === W) white++; }
+    return {black, white, komi, margin: black - white - komi, owner};
+  }
+
+  // Mô phỏng nhanh một ván ngẫu nhiên (sửa trực tiếp trên mảng)
+  function playout(start, turn) {
+    const len = start.length, {NB} = geo(len), b = Int8Array.from(start), mark = new Int32Array(len), stack = new Int16Array(len);
+    let stamp = 0, size = 0;
+    const alive = i => {
+      const c = b[i]; let top = 0; size = 0; mark[i] = ++stamp; stack[top++] = i;
+      while (top) { const p = stack[--top]; size++; for (const n of NB[p]) {
+        if (!b[n]) return true;
+        if (b[n] === c && mark[n] !== stamp) { mark[n] = stamp; stack[top++] = n; }
+      } }
+      return false;
+    };
+    const remove = i => { const c = b[i]; let top = 0, k = 0; stack[top++] = i; b[i] = 0;
+      while (top) { const p = stack[--top]; k++; for (const n of NB[p]) if (b[n] === c) { b[n] = 0; stack[top++] = n; } } return k; };
+    let c = turn, passes = 0, ko = -1;
+    const empty = []; for (let i = 0; i < len; i++) if (!b[i]) empty.push(i);
+    for (let m = 0; m < len * 2 && passes < 2; m++) {
+      let moved = false, n = empty.length;
+      while (n) {
+        const k = (Math.random() * n) | 0, p = empty[k];
+        empty[k] = empty[--n]; empty[n] = p;
+        if (p === ko || isEye(b, p, c)) continue;
+        b[p] = c; let taken = 0, last = -1;
+        for (const q of NB[p]) if (b[q] === 3 - c && !alive(q)) { last = q; taken += remove(q); }
+        if (!alive(p)) { b[p] = 0; continue; }
+        empty[n] = empty[empty.length - 1]; empty.pop();
+        if (taken) { empty.length = 0; for (let i = 0; i < len; i++) if (!b[i]) empty.push(i); }
+        ko = -1; if (taken === 1) { alive(p); if (size === 1) ko = last; }
+        moved = true; break;
+      }
+      if (moved) passes = 0; else { passes++; ko = -1; }
+      c = 3 - c;
+    }
+    return b;
+  }
+  function ownership(board, turn, runs = 120) {
+    const sum = new Array(board.length).fill(0);
+    for (let r = 0; r < runs; r++) score(playout(board, turn)).owner.forEach((o, i) => { if (o) sum[i] += o === B ? 1 : -1; });
+    return sum.map(v => v / runs);
+  }
+  function deadStones(board, turn) {
+    const own = ownership(board, turn, board.length > 200 ? 80 : 200), dead = new Set(), seen = new Set();
+    for (let i = 0; i < board.length; i++) {
+      if (!board[i] || seen.has(i) || !board.includes(other(board[i]))) continue;
+      const g = group(board, i), sign = g.color === B ? 1 : -1;
+      const avg = g.stones.reduce((a, s) => a + own[s] * sign, 0) / g.stones.length;
+      g.stones.forEach(s => { seen.add(s); if (avg < -0.4) dead.add(s); });
+    }
+    return dead;
+  }
+
+  // Đọc trước: nhóm chứa quân t có bị bắt chắc chắn không? (thang, lưới, hồi mã, đối sát)
+  function canCapture(board, t, attackerTurn, depth = 60, quiet = 0, maxLibs = 2, budget = {n: 60000}) {
+    if (!board[t]) return true;
+    if (depth <= 0 || budget.n-- <= 0) return false;
+    const {NB} = geo(board.length), g = group(board, t), att = other(g.color);
+    if (attackerTurn) {
+      if (g.libs.length === 1 && play(board, g.libs[0], att).ok) return true;
+      if (g.libs.length > maxLibs) return false;
+      const tries = g.libs.map(p => [p, quiet]);
+      if (quiet) { const extra = new Set(); g.libs.forEach(l => NB[l].forEach(n => { if (!board[n] && !g.libs.includes(n)) extra.add(n); })); extra.forEach(p => tries.push([p, quiet - 1])); }
+      return tries.some(([p, q]) => { const r = play(board, p, att); return r.ok && canCapture(r.board, t, false, depth - 1, q, maxLibs, budget); });
+    }
+    if (g.libs.length > maxLibs) return false;
+    for (const p of defences(board, t, maxLibs)) {
+      const r = play(board, p, g.color);
+      if (r.ok && !canCapture(r.board, t, true, depth - 1, quiet, maxLibs, budget)) return false;
+    }
+    return canCapture(board, t, true, depth - 1, quiet, maxLibs, budget);
+  }
+  function defences(board, t, maxLibs = 2) {
+    const {NB} = geo(board.length), g = group(board, t), set = new Set(g.libs);
+    g.stones.forEach(s => NB[s].forEach(n => { if (board[n] === other(g.color)) { const a = group(board, n); if (a.libs.length === 1 || maxLibs > 2) a.libs.forEach(l => set.add(l)); } }));
+    return [...set];
+  }
+
+  // Tâm Ma. level 1: dễ, 2: vừa (biết đọc thang), 3: mạnh (thêm mô phỏng). Trả -1 = pass
+  function chooseMove(board, color, seen, opponentPassed, level = 2, komi = 7.5) {
+    const len = board.length, {N, NB} = geo(len), foe = other(color), sign = color === B ? 1 : -1;
+    const stonesOnBoard = board.filter(Boolean).length, late = stonesOnBoard > len * 0.3;
+    const own = level > 1 ? ownership(board, color, len > 200 ? 20 : len > 100 ? 40 : 70) : new Array(len).fill(0);
+    if (opponentPassed && late) {
+      const est = (level > 1 ? own.reduce((a, v) => a + Math.sign(v), 0) : score(board, new Set(), 0).margin) - komi;
+      if (est * sign > 3) return -1;
+    }
+    const cands = [];
+    for (let i = 0; i < len; i++) {
+      if (board[i] || isEye(board, i, color)) continue;
+      const res = play(board, i, color, seen);
+      if (!res.ok) continue;
+      const g = group(res.board, i);
+      let val = 0, urgent = res.captured.length > 0;
+      val += res.captured.length * 40;
+      const done = new Set(); let near = 0;
+      for (const n of NB[i]) {
+        if (!board[n] || done.has(n)) continue;
+        near++;
+        const before = group(board, n); before.stones.forEach(s => done.add(s));
+        if (before.color === color) {
+          if (before.libs.length === 1 && g.libs.length > 1) { val += 25 + before.stones.length * 12; urgent = true; }
+          else if (before.libs.length === 2 && g.libs.length > 2) val += 6;
+        } else if (res.board[n]) {
+          const after = group(res.board, n).libs.length;
+          if (after === 1 && g.libs.length > 1) val += 14 + before.stones.length * 4;
+          else val += Math.max(0, 7 - after);
+          if (level > 1 && after === 2 && g.libs.length > 1 && canCapture(res.board, n, false, 40, 0, 2, {n: 600})) { val += 18 + before.stones.length * 8; urgent = true; }
+        }
+      }
+      if (g.libs.length === 1 && !res.captured.length) val -= 45 + g.stones.length * 10;
+      else if (level > 1 && g.libs.length === 2 && canCapture(res.board, i, true, 40, 0, 2, {n: 800})) val -= 35 + g.stones.length * 10;
+      const x = i % N, y = (i / N) | 0, line = Math.min(x, y, N - 1 - x, N - 1 - y);
+      if (stonesOnBoard < len * 0.3) {
+        val += [-8, 2, 10, 8, 6][line] ?? 2;
+        if (N > 9 && !near) {
+          let d = 9; for (let j = 0; j < len; j++) if (board[j]) d = Math.min(d, Math.abs(j % N - x) + Math.abs(((j / N) | 0) - y));
+          val += Math.min(d, 5) * 2 + (line === 2 || line === 3 ? 6 : 0);
+        }
+      }
+      if (Math.abs(own[i]) > 0.8 && late && !urgent) continue;
+      val += 14 * (1 - Math.abs(own[i])) + Math.min(g.libs.length, 5) + Math.random() * (level === 1 ? 30 : level === 2 ? 6 : 2);
+      if (val > 0) cands.push({i, val, urgent, board: res.board});
+    }
+    cands.sort((a, b) => b.val - a.val);
+    if (!cands.length) return -1;
+    if (level < 3) return cands[0].i;
+    const top = cands.slice(0, 10), runs = len > 200 ? 8 : len > 100 ? 30 : 90;
+    for (const c of top) {
+      let wins = 0, pts = 0;
+      for (let r = 0; r < runs; r++) { const m = score(playout(c.board, foe), new Set(), komi).margin * sign; if (m > 0) wins++; pts += m; }
+      c.total = c.val + (wins / runs) * 40 + (pts / runs) * 0.5;
+    }
+    return top.sort((a, b) => b.total - a.total)[0].i;
+  }
+
+  return {B, W, COLS, geo, idx, name, other, group, play, isEye, score, ownership, deadStones, canCapture, defences, chooseMove};
+})();
+</script>
+
+<script id="lessons">
+const lessons = (() => {
+  const P = s => s ? s.split(' ').map(x => goEngine.idx(x)) : [];
+  const onEdge = i => { const x = i % 9, y = (i / 9) | 0; return (x === 0 || x === 8 ? 1 : 0) + (y === 0 || y === 8 ? 1 : 0); };
+  const tiers = [
+    {name: 'Luyện Khí Kỳ', sub: 'Tụ Khí & Đoạt Phách', items: [
+      {id: 'l1', title: 'Cảm ứng Linh Khí', tuvi: 10, showLibs: true, steps: [
+        {say: 'Đặt Hắc Ngọc vào tâm trận E5. Chấm xanh quanh quân là Linh Khí (khí).', marks: P('E5'), check: m => m.p === goEngine.idx('E5'), win: 'Giữa trận có 4 khí. Chỉ tính ngang dọc, đường chéo không tính!'},
+        {say: 'Giờ đặt một quân ở cạnh bàn, không phải góc, rồi đếm khí.', check: m => onEdge(m.p) === 1, win: 'Cạnh chỉ còn 3 khí. Dựa tường cũng phải trả giá.'},
+        {say: 'Cuối cùng, đặt một quân vào góc bàn.', check: m => onEdge(m.p) === 2, win: 'Góc chỉ 2 khí: chỗ dễ vong mạng nhất nếu đứng một mình.'}
+      ]},
+      {id: 'l2', title: 'Lâm Nguy (Atari)', tuvi: 15, showLibs: true, steps: [
+        {b: 'D5 E6', w: 'E5', select: 'E5', say: 'Bạch Ngọc còn 2 khí. Đánh một nước để nó còn đúng 1 khí (atari).', hint: 'F5 E4', check: (m, board) => goEngine.group(board, goEngine.idx('E5')).libs.length === 1, win: 'Tỏa Hồn thành công! Địch đã Lâm Nguy, không chạy là mất.'}
+      ]},
+      {id: 'l3', title: 'Trảm Yêu (Ăn quân)', tuvi: 20, showLibs: true, steps: [
+        {b: 'D5 E6 F5', w: 'E5', select: 'E5', say: 'Yêu nghiệt chỉ còn 1 khí. Bịt nốt để Đoạt Phách (ăn quân)!', hint: 'E4', check: m => m.captured === 1, win: 'Một kiếm đoạt phách! Hết khí là tan biến.'},
+        {b: 'B3 C2 C4 D2 D5 E3', w: 'C3 D3 D4', select: 'C3', say: 'Ba quân nối liền thì chung khí. Tìm khe hở cuối cùng, diệt cả cụm.', hint: 'E4', check: m => m.captured === 3, win: 'Một mũi tên ba con nhạn. Sống cùng khí, chết cùng khí.'}
+      ]}
+    ]},
+    {name: 'Trúc Cơ Kỳ', sub: 'Liên Kết & Tránh Bẫy', items: [
+      {id: 't1', title: 'Tụ Trận (Kết nối)', tuvi: 25, showLibs: true, steps: [
+        {b: 'D5 F5', select: 'D5', say: 'Hai đạo hữu đang đứng lẻ, mỗi người 4 khí. Đặt một quân nối họ lại.', hint: 'E5', check: (m, board) => goEngine.group(board, goEngine.idx('D5')).stones.includes(goEngine.idx('F5')), win: 'Tụ Trận! Một khối 8 khí, muốn diệt phải bịt đủ cả 8.'}
+      ]},
+      {id: 't2', title: 'Chống Tẩu Hỏa', tuvi: 30, steps: [
+        {b: 'A3 B2', w: 'A2 B1 H9 J8', marks: P('A1 J9'), say: 'Hai điểm sáng đều bị Bạch Ngọc vây. Chỉ một điểm đánh được, hãy chọn.', hint: 'A1', check: m => m.p === goEngine.idx('A1'), win: 'Đúng! Ăn được quân địch thì có khí trở lại, nên không phải tự sát.'},
+        {b: 'A1 A3 B2', w: 'B1 H9 J8', turn: 2, prevW: 'A2', marks: P('A2'), type: 'ko', hint: 'A2', say: 'Thiên Kiếp Luân Hồi (Ko): giờ ngươi cầm Bạch, thử ăn lại ngay tại A2 xem.', win: 'Thiên Đạo cấm! Phải đánh chỗ khác một nước rồi mới được quay lại cướp.'}
+      ]}
+    ]},
+    {name: 'Kim Đan Kỳ', sub: 'Song Nhãn Bất Diệt', items: [
+      {id: 'k1', title: 'Kết Song Nhãn (2 mắt)', tuvi: 40, steps: [
+        {b: 'A2 B2 C2 D2 D1', w: 'A3 B3 C3 D3 E2 E1', select: 'A2', say: 'Trận bị vây, còn 3 ô trống liền nhau. Đánh một quân chia thành Song Nhãn (2 mắt).', hint: 'B1', check: m => m.p === goEngine.idx('B1'), win: 'Nguyên Anh Bất Tử! Địch đánh vào mắt nào cũng là tự sát.'},
+        {b: 'A3 B3 B2 C2 C1', w: 'A4 B4 C3 D2 D1', select: 'B2', say: 'Lần này 3 ô gấp khúc ở góc. Tìm huyệt chính giữa để tách 2 mắt.', hint: 'A1', check: m => m.p === goEngine.idx('A1'), win: 'Chuẩn! "Địch cần điểm nào, ta chiếm điểm ấy".'}
+      ]},
+      {id: 'k2', title: 'Mắt Giả và Mắt Thật', tuvi: 50, steps: [
+        {b: 'A2 B1 B2 C1 D2 E2 E1', w: 'A3 B3 C2 C3 D3 E3 F2 F1', marks: P('A1 D1'), type: 'pick', answer: 'D1', hint: 'D1', demo: 'D1', say: 'A1 và D1 trông đều như mắt. Chạm vào Mắt Giả (false eye).', win: 'Quân trắng ở góc chéo C2 làm D1 thành giả: Bạch đánh vào, ăn gọn 3 quân!'},
+        {b: 'A2 B1 B2 C1 D2 E2 E1', w: 'A3 B3 C3 D3 E3 F2 F1', select: 'D2', say: 'Sinh tử quan! Một nước biến D1 thành Mắt Thật để cả trận sống.', hint: 'C2', check: m => m.p === goEngine.idx('C2'), win: 'Đã nối liền, A1 và D1 đều là mắt thật. Bất diệt!'}
+      ]}
+    ]},
+    {name: 'Nguyên Anh Kỳ', sub: 'Thực chiến với Tâm Ma', need: 2, items: [
+      {id: 'n1', title: 'Đấu Tâm Ma 9x9', tuvi: 100, free: true, steps: [
+        {say: 'Thắng Tâm Ma một ván 9x9 không chấp quân để viên mãn cảnh giới này.'}
+      ]}
+    ]}
+  ];
+
+  // Sinh thế cờ sát nhãn: vách Bạch quanh khoảng trống, vòng Hắc bên ngoài
+  function siege(space) {
+    const S = P(space), {NB, DG} = goEngine.geo(81), wh = new Set(), bl = new Set();
+    S.forEach(i => [...NB[i], ...DG[i]].forEach(n => { if (!S.includes(n)) wh.add(n); }));
+    wh.forEach(i => NB[i].forEach(n => { if (!S.includes(n) && !wh.has(n)) bl.add(n); }));
+    const names = set => [...set].map(i => goEngine.name(i)).join(' ');
+    return {b: names(bl), w: names(wh)};
+  }
+  const kill = (space, vital, say, win) => Object.assign(siege(space), {say, win, hint: vital, check: m => m.p === goEngine.idx(vital)});
+  const shape = (i, board) => goEngine.geo(81).NB.some((ns, p) => !board[p] && ns.includes(i) && ns.filter(n => board[n] === 1).length >= 3);
+
+  tiers.push(
+    {name: 'Hóa Thần Kỳ', sub: 'Bí kíp bắt quân (tesuji)', need: 2, items: [
+      {id: 'h1', title: 'Song Kiếm Đoạt Mệnh (đánh đôi)', tuvi: 60, showLibs: true, steps: [
+        {b: 'B5 C6 E6 F5', w: 'C5 E5', say: 'Một quân, hai lưỡi kiếm: tìm điểm làm CẢ HAI quân Bạch cùng Lâm Nguy (double atari).', hint: 'D5', line: 'D5 C4 E4', win: 'Địch cứu được một, mất một. Đó là đánh đôi!'}
+      ]},
+      {id: 'h2', title: 'Thiên Thê Truy Hồn (bắt thang)', tuvi: 70, showLibs: true, steps: [
+        {b: 'B3 B4 C2', w: 'C3', hunt: 'C3', say: 'Bắt thang (ladder): nước nào cũng phải dọa ăn, đừng để địch có 3 khí. Đuổi đến cùng!', hint: 'D3', win: 'Hết đường leo! Nhớ: nếu có quân Bạch chờ trên đường chéo, thang sẽ gãy.'}
+      ]},
+      {id: 'h3', title: 'Thiên La Địa Võng (bắt lưới)', tuvi: 80, showLibs: true, steps: [
+        {b: 'D5 D6 E4 F4', w: 'E5 H7', hunt: 'E5', quiet: 1, say: 'Bạch có viện binh ở H7 nên bắt thang sẽ hỏng. Đừng chạm vào nó, hãy giăng lưới (net).', hint: 'F6', win: 'Lưới đã khép. Không dọa ăn mà địch vẫn không thoát, ấy mới là cao thủ!'}
+      ]},
+      {id: 'h4', title: 'Hồi Mã Thương (snapback)', tuvi: 80, showLibs: true, steps: [
+        {b: 'A3 B3 C3 D2 D1', w: 'A2 B2 C2 C1', line: 'B1 A1 B1|A1 B1 A1', select: 'A2', say: 'Dâng một quân cho địch ăn, rồi ăn lại cả cụm (snapback).', hint: 'B1', win: 'Bỏ con săn sắt, bắt con cá rô. Hồi Mã Thương!'}
+      ]},
+      {id: 'h5', title: 'Bức Vào Tử Lộ (ép ra biên)', tuvi: 70, showLibs: true, steps: [
+        {b: 'B2 C3 D3', w: 'C2', hunt: 'C2', say: 'Dọa ăn đúng hướng: ép địch bò xuống biên, đừng mở cho nó đường ra giữa trận.', hint: 'D2', win: 'Biên là tường chết. Luôn đuổi địch về phía tường hoặc quân nhà.'}
+      ]}
+    ]},
+    {name: 'Luyện Hư Kỳ', sub: 'Sát nhãn & đối sát', need: 4, items: [
+      {id: 'x1', title: 'Điểm Nhãn Đoạt Sinh (nakade)', tuvi: 90, steps: [
+        kill('B1 C1 D1 C2', 'C1', 'Bạch có 4 ô hình chữ đinh. Điểm đúng huyệt để nó không thể có 2 mắt.', 'Đinh tứ (pyramid four) mất tâm là chết.'),
+        kill('A1 B1 C1 A2 B2', 'B1', 'Đao ngũ (bulky five): tìm huyệt chạm nhiều ô trống nhất.', 'Một điểm định sinh tử!'),
+        kill('C1 B2 C2 D2 C3', 'C2', 'Mai hoa ngũ: năm ô hình chữ thập. Huyệt ở đâu?', 'Tâm hoa mai. Địch cần điểm nào, ta chiếm điểm ấy.')
+      ]},
+      {id: 'x2', title: 'Đối Sát Tranh Khí (semeai)', tuvi: 100, showLibs: true, steps: [
+        {b: 'C1 C2 C3 D4 E4 F1 F2 F3', w: 'D1 D2 D3 C4 B4 A1 A2 A3', select: 'D1', hunt: 'D1', libs: 4, reply: 'attack', say: 'Hai long đối đầu, mỗi bên 3 khí, ngươi đi trước. Thu khí địch, đừng lãng phí nước nào!', hint: 'E1', win: 'Khí bằng nhau, ai ra tay trước người đó thắng.'}
+      ]}
+    ]},
+    {name: 'Đại Thừa Kỳ', sub: 'Hình đẹp & đại cục', need: 4, items: [
+      {id: 'd1', title: 'Hổ Khẩu (miệng hổ)', tuvi: 60, steps: [
+        {b: 'C4 D5', say: 'Hai quân đang hở điểm cắt. Thêm một quân tạo miệng hổ: điểm trống có 3 quân ta canh.', hint: 'E4', check: (m, board) => shape(m.p, board), win: 'Địch chui vào miệng hổ là bị dọa ăn ngay.'}
+      ]},
+      {id: 'd2', title: 'Trúc Tiết (đốt tre)', tuvi: 60, steps: [
+        {b: 'D6 E6 D4', w: 'C5 F5', say: 'Tạo hình đốt tre (bamboo joint): hai cặp song song, cách nhau một đường.', hint: 'E4', check: m => m.p === goEngine.idx('E4'), win: 'Địch chọc một lỗ, ta nối lỗ kia. Không thể cắt!'}
+      ]},
+      {id: 'd3', title: 'Đoạn Long (cắt quân)', tuvi: 60, steps: [
+        {b: 'D4 B5', w: 'C4 D5 E4', say: 'Hai quân Bạch C4 và D5 chỉ nối chéo. Chém đứt chúng (cut)!', hint: 'C5', check: m => m.p === goEngine.idx('C5'), win: 'Một đao chia hai. Địch phải chăm lo hai nơi.'}
+      ]},
+      {id: 'd4', title: 'Đả Đầu Nhị Tử (hane đầu 2 quân)', tuvi: 70, steps: [
+        {b: 'D4 D5', w: 'E4 E5', say: 'Cổ quyết: thấy đầu hai quân địch, hãy bẻ (hane)! Đặt vào đâu?', hint: 'E6', check: m => m.p === goEngine.idx('E6'), win: 'Ta chặn đầu địch, đà tiến thuộc về ta.'}
+      ]},
+      {id: 'd5', title: 'Kim Giác Ngân Biên (khai cuộc)', tuvi: 60, steps: [
+        {say: 'Bàn trống. "Góc vàng, cạnh bạc, bụng cỏ": chọn nước mở màn chiếm góc.', hint: 'C3', check: m => P('C3 G3 C7 G7 C4 D3 F3 G4 C6 D7 F7 G6').includes(m.p), win: 'Góc đã có sẵn hai bức tường, lập đất rẻ nhất.'},
+        {b: 'C7 G3', w: 'G7', say: 'Còn một góc bỏ trống. Chiếm ngay!', hint: 'C3', check: m => P('C3 C4 D3').includes(m.p), win: 'Trình tự khai cuộc: góc, rồi cạnh, sau cùng mới đến giữa.'}
+      ]}
+    ]}
+  );
+  return {tiers, all: tiers.flatMap((t, ti) => t.items.map(l => Object.assign(l, {tier: ti}))), P};
+})();
+</script>
+
+<script id="audio">
+const audio = (() => {
+  let ctx = null, on = true;
+  function ready() {
+    if (!on) return null;
+    try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume(); } catch (e) { return null; }
+    return ctx;
+  }
+  function tone(freq, dur, vol, delay = 0, type = 'sine', slide = 0) {
+    const c = ready(); if (!c) return;
+    const t = c.currentTime + delay, o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur + 0.05);
+  }
+  return {
+    stone() { tone(1850, 0.06, 0.22, 0, 'triangle', 900); tone(420, 0.09, 0.25, 0, 'sine', 180); },
+    chime() { [1319, 1760, 2093, 2637].forEach((f, i) => tone(f, 1.1, 0.08, i * 0.09)); },
+    gong() { [[98,0.4],[147,0.2],[211,0.12],[296,0.07]].forEach(([f, v]) => tone(f, 2.6, v, 0, 'sine', f * 0.96)); tone(70, 0.5, 0.4, 0, 'sine', 45); },
+    warn() { tone(233, 0.25, 0.14, 0, 'sine', 175); },
+    toggle() { on = !on; return on; }
+  };
+})();
+</script>
+
+<script id="ui">
+const ui = (() => {
+  const E = goEngine, $ = id => document.getElementById(id), svg = $('board'), fx = $('fx');
+  const KEY = 'vdkd-progress-v1', GKEY = 'vdkd-game-v2';
+  const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+  const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  let save = {done: [], tuvi: 0, theme: 'dark', win: 0, loss: 0};
+  { const s = read(KEY); if (s && Array.isArray(s.done)) save = Object.assign(save, s); }
+  const persist = () => write(KEY, save);
+
+  let mode = 'study', L, step, S, G = null, timers = [], particles = [], eye = false, ghost;
+  let N = 9, PAD = 44, STEP = 64, R = 29;
+  const X = i => PAD + (i % N) * STEP, Y = i => PAD + ((i / N) | 0) * STEP;
+  const setSize = n => { N = n; PAD = n === 9 ? 44 : n === 13 ? 36 : 30; STEP = (600 - 2 * PAD) / (n - 1); R = STEP * 0.46; };
+  const nm = i => E.name(i, N), at = s => E.idx(s, N);
+  const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+  const fresh = len => ({board: new Array(len).fill(0), turn: E.B, seen: null, history: [], last: -1, select: -1, hint: -1,
+    locked: false, solved: false, passes: 0, scoring: false, over: false, dead: new Set(), caps: [0, 0, 0], k: 0});
+  const say = (text, mood = '') => { $('say').textContent = text; $('say').className = mood; };
+  const tierDone = t => lessons.tiers[t].items.every(l => save.done.includes(l.id));
+  const unlocked = t => t === 0 || tierDone(lessons.tiers[t].need ?? t - 1);
+  const game = () => mode === 'game';
+  const stop = () => { timers.forEach(clearTimeout); timers = []; job++; };
+
+  /* ---------- Máy tính toán ở luồng nền (Web Worker), có dự phòng ---------- */
+  let worker = null, job = 0; const waiting = {};
+  try {
+    const src = document.getElementById('goEngine').textContent + ';onmessage=e=>{const{id,fn,args}=e.data;const out=goEngine[fn](...args);postMessage({id,out})}';
+    worker = new Worker(URL.createObjectURL(new Blob([src], {type: 'text/javascript'})));
+    worker.onmessage = e => { const w = waiting[e.data.id]; delete waiting[e.data.id]; if (w && w.job === job) w.done(e.data.out); };
+    worker.onerror = () => { worker = null; Object.values(waiting).forEach(w => w.job === job && w.local()); };
+  } catch (e) { worker = null; }
+  let ids = 0;
+  function think(fn, args, done) {
+    const myJob = job, local = () => later(() => done(E[fn](...args)), 30);
+    if (!worker) return local();
+    const id = ++ids; waiting[id] = {job: myJob, done, local};
+    worker.postMessage({id, fn, args});
+  }
+
+  /* ---------- Bài học ---------- */
+  function load(lesson, stepNo = 0) {
+    if (lesson.free) return openGame(true);
+    stop(); mode = 'study'; setSize(9);
+    L = lesson; step = stepNo; S = fresh(81);
+    const d = L.steps[step];
+    lessons.P(d.b).forEach(i => S.board[i] = E.B);
+    lessons.P(d.w).forEach(i => S.board[i] = E.W);
+    S.turn = d.turn || E.B;
+    if (d.prevW) { const before = S.board.slice(); before[at('A1')] = 0; before[at(d.prevW)] = E.W; S.seen = before.join(''); S.last = at('A1'); }
+    if (d.select) S.select = at(d.select); else if (d.hunt) S.select = at(d.hunt);
+    eye = !!L.showLibs;
+    $('title').textContent = `${lessons.tiers[L.tier].name} · ${L.title}` + (L.steps.length > 1 ? ` (${step + 1}/${L.steps.length})` : '');
+    say(d.say);
+    render();
+  }
+
+  /* ---------- Vẽ bàn cờ ---------- */
+  function stone(i, color, opacity = 1, cls = '') {
+    const x = X(i), y = Y(i), s = (i * 37) % 360, k = R / 29;
+    return `<g class="${cls}" opacity="${opacity}"><circle cx="${x + 2.5 * k}" cy="${y + 4 * k}" r="${R}" fill="#000" opacity=".3"/>
+      <circle cx="${x}" cy="${y}" r="${R}" fill="url(#g${color})"/>
+      <path transform="translate(${x} ${y}) rotate(${s}) scale(${k})" d="M-20 6q12-12 22-3t19-8M-12 17q10-7 20 0" fill="none" stroke="${color === 1 ? '#6fae95' : '#7fb89c'}" stroke-width="1.2" opacity=".3"/></g>`;
+  }
+  function render() {
+    const d = game() ? {} : L.steps[step];
+    const view = game() && G.view < S.history.length ? S.history[G.view] : S;
+    let h = `<defs><linearGradient id="wood" x1="0" y1="0" x2="1" y2="1"><stop stop-color="var(--wood1)"/><stop offset="1" stop-color="var(--wood2)"/></linearGradient>
+      <radialGradient id="g1" cx=".35" cy=".3" r=".75"><stop stop-color="#62766f"/><stop offset=".35" stop-color="#202b29"/><stop offset="1" stop-color="#050807"/></radialGradient>
+      <radialGradient id="g2" cx=".35" cy=".3" r=".8"><stop stop-color="#fff"/><stop offset=".6" stop-color="#eef0e6"/><stop offset="1" stop-color="#b4bfae"/></radialGradient></defs>
+      <rect width="600" height="600" fill="url(#wood)"/>`;
+    for (let k = 0; k < 14; k++) h += `<path d="M0 ${20 + k * 44}q150 ${k % 2 ? 16 : -14} 300 0t300 ${k % 3 * 5 - 5}" fill="none" stroke="#7a5326" opacity=".1" stroke-width="${2 + k % 3}"/>`;
+    for (let k = 0; k < N; k++) {
+      const p = PAD + k * STEP;
+      h += `<path d="M${PAD} ${p}H${600 - PAD}M${p} ${PAD}V${600 - PAD}" stroke="var(--grid)" stroke-width="${k === 0 || k === N - 1 ? 2 : 1}"/>
+      <g fill="var(--grid)" opacity=".55" font-size="${N === 19 ? 9 : 12}" text-anchor="middle"><text x="${p}" y="11">${E.COLS[k]}</text><text x="9" y="${p + 4}">${N - k}</text></g>`;
+    }
+    const stars = N === 9 ? [2, 6] : N === 13 ? [3, 9] : [3, 9, 15], pts = [];
+    stars.forEach(a => stars.forEach(b => pts.push(b * N + a))); if (N !== 19) pts.push((N * N - 1) / 2);
+    pts.forEach(i => h += `<circle cx="${X(i)}" cy="${Y(i)}" r="${N === 19 ? 3 : 4}" fill="var(--grid)"/>`);
+    view.board.forEach((c, i) => { if (c) h += stone(i, c, S.scoring && view === S && S.dead.has(i) ? 0.35 : 1, i === view.last ? 'drop' : ''); });
+    if (view.last >= 0 && view.board[view.last]) h += `<circle cx="${X(view.last)}" cy="${Y(view.last)}" r="${R * 0.3}" fill="none" stroke="#c9962e" stroke-width="2.5"/>`;
+    const owner = view === S && S.scoring ? S.score.owner : S.estimate;
+    if (owner && view === S) owner.forEach((o, i) => { const w = STEP * 0.14; if (o && (!S.board[i] || S.dead.has(i))) h += `<rect x="${X(i) - w}" y="${Y(i) - w}" width="${2 * w}" height="${2 * w}" rx="2" fill="${o === 1 ? '#10211c' : '#fbfff6'}" stroke="#5a3d18"/>`; });
+
+    let info = '';
+    if (eye && S.select >= 0 && view.board[S.select] && !S.scoring) {
+      const g = E.group(view.board, S.select), n = g.libs.length;
+      g.stones.forEach(i => h += `<circle cx="${X(i)}" cy="${Y(i)}" r="${R + 2}" fill="none" stroke="#2fd39a" stroke-width="2" opacity=".8"/>`);
+      g.libs.forEach(i => h += `<g class="lib"><circle cx="${X(i)}" cy="${Y(i)}" r="${R * 0.6}" fill="#3dffb4" opacity=".28"/><circle cx="${X(i)}" cy="${Y(i)}" r="${R * 0.27}" fill="#19b87f" stroke="#eafff6" stroke-width="2"/></g>`);
+      h += `<text x="${X(S.select)}" y="${Y(S.select) + R * 0.28}" text-anchor="middle" font-size="${R * 0.8}" font-weight="700" fill="${g.color === 1 ? '#7dffd0' : '#0d6b4a'}">${n}</text>`;
+      info = `Nhóm ${g.color === 1 ? 'Hắc' : 'Bạch'} Ngọc tại ${nm(S.select)}: ${g.stones.length} quân, ${n} Linh Khí${n === 1 ? ' (Lâm Nguy!)' : ''}.`;
+    }
+    if (!S.solved) (d.marks || []).forEach(i => { if (!S.board[i]) h += `<circle class="mark" cx="${X(i)}" cy="${Y(i)}" r="22" fill="none" stroke="#fff3b0" stroke-width="3" stroke-dasharray="8 6"/>`; });
+    if (S.hint >= 0) h += `<g class="mark"><circle cx="${X(S.hint)}" cy="${Y(S.hint)}" r="${R * 0.85}" fill="#ffd75e" opacity=".45" stroke="#a8740c" stroke-width="3"/></g>`;
+    svg.innerHTML = h + '<g id="ghost"></g>';
+    svg.setAttribute('aria-label', `Huyền Thiên Kỳ Trận ${N}x${N}`);
+    ghost = svg.querySelector('#ghost');
+
+    if (game()) {
+      if (S.scoring) {
+        const s = S.score;
+        info = `Kết Toán Linh Địa: Hắc ${s.black} · Bạch ${s.white} + ${s.komi} (Thiên Đạo Bù Đắp). ${s.margin > 0 ? 'Hắc' : 'Bạch'} hơn ${Math.abs(s.margin)}.` + (S.over ? '' : ' Chạm vào nhóm quân để đổi sống/chết.');
+      } else info = (info ? info + ' ' : '') + `Đến lượt ${S.turn === 1 ? 'Hắc' : 'Bạch'}. Đã ăn: Hắc ${S.caps[1]}, Bạch ${S.caps[2]}.`;
+      $('replay').max = S.history.length; $('replay').value = G.view;
+      $('moveNo').textContent = `Nước ${G.view}/${S.history.length}` + (G.view ? `: ${G.moves[G.view - 1]}` : '');
+      $('stats').textContent = `Chiến tích đấu Tâm Ma: ${save.win} thắng, ${save.loss} thua.`;
+    }
+    $('info').textContent = info;
+    buttons(); panel();
+  }
+
+  const humanTurn = () => !G.foe || S.turn === G.me;
+  function buttons() {
+    const nx = $('bNext'), g = game();
+    nx.hidden = true;
+    if (g && S.scoring && !S.over) { nx.hidden = false; nx.textContent = 'Xác nhận kết toán'; }
+    else if (!g && S.solved) {
+      const next = lessons.all[lessons.all.indexOf(L) + 1];
+      if (step + 1 < L.steps.length) { nx.hidden = false; nx.textContent = 'Bước tiếp theo'; }
+      else if (next && unlocked(next.tier)) { nx.hidden = false; nx.textContent = next.free ? 'Vào Đối Chiến' : 'Bài tiếp: ' + next.title; }
+    }
+    $('tabStudy').classList.toggle('on', !g); $('tabGame').classList.toggle('on', g);
+    $('setup').hidden = $('record').hidden = !g; $('pathCard').hidden = g; $('bReset').hidden = g;
+    $('bEst').hidden = $('bResign').hidden = !g; $('bResume').hidden = !(g && S.scoring && !S.over);
+    $('bEye').classList.toggle('on', eye); $('bEye').setAttribute('aria-pressed', eye);
+    const live = g && !S.locked && !S.scoring && !S.over;
+    $('bPass').disabled = $('bResign').disabled = $('bEst').disabled = !live;
+    $('bUndo').disabled = S.locked || S.over || !S.history.length;
+    $('bHint').disabled = S.locked || S.solved || S.scoring || S.over;
+  }
+
+  function panel() {
+    const t = lessons.tiers.findIndex((_, i) => !tierDone(i));
+    $('realm').textContent = t < 0 ? 'Đắc Đạo' : lessons.tiers[t].name;
+    $('tuvi').textContent = `Tu Vi ${save.tuvi}`;
+    $('bar').style.width = (100 * save.done.length / lessons.all.length) + '%';
+    const box = $('path'); box.innerHTML = '';
+    lessons.tiers.forEach((tier, ti) => {
+      const div = document.createElement('div'); div.className = 'tier';
+      const need = lessons.tiers[tier.need ?? ti - 1];
+      div.innerHTML = `<h3>${ti + 1}. ${tier.name} <span>· ${tier.sub}${unlocked(ti) ? '' : ` (mở sau ${need.name})`}</span></h3>`;
+      tier.items.forEach(l => {
+        const b = document.createElement('button');
+        b.textContent = `${save.done.includes(l.id) ? '✓ ' : ''}${l.title} · ${l.tuvi} Tu Vi`;
+        b.disabled = !unlocked(ti);
+        if (l === L) b.className = 'cur';
+        b.onclick = () => { load(l); if (window.innerWidth <= 860) window.scrollTo({top: 0, behavior: 'smooth'}); };
+        div.appendChild(b);
+      });
+      box.appendChild(div);
+    });
+  }
+
+  /* ---------- Hạt sáng khi quân tan biến ---------- */
+  function burst(points, color) {
+    const r = fx.getBoundingClientRect(), k = window.devicePixelRatio || 1;
+    if (fx.width !== Math.round(r.width * k)) { fx.width = Math.round(r.width * k); fx.height = Math.round(r.height * k); }
+    const idle = !particles.length, sc = fx.width / 600;
+    points.slice(0, 40).forEach(i => { for (let n = 0; n < 24; n++) {
+      const a = Math.random() * 6.283, v = 0.5 + Math.random() * 3;
+      particles.push({x: X(i) + Math.cos(a) * R / 2, y: Y(i) + Math.sin(a) * R / 2, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1, life: 1, c: n % 3 ? (color === 1 ? '#7dffd0' : '#ffffff') : '#ffd36b'});
+    }});
+    const c = fx.getContext('2d');
+    const frame = () => {
+      c.clearRect(0, 0, fx.width, fx.height);
+      particles = particles.filter(p => (p.life -= 0.02) > 0);
+      for (const p of particles) {
+        p.x += p.vx; p.y += p.vy; p.vy -= 0.02; p.vx *= 0.97;
+        c.globalAlpha = p.life; c.fillStyle = p.c; c.beginPath(); c.arc(p.x * sc, p.y * sc, (1 + 3 * p.life) * sc, 0, 6.283); c.fill();
+      }
+      if (particles.length) requestAnimationFrame(frame); else c.clearRect(0, 0, fx.width, fx.height);
+    };
+    if (idle) requestAnimationFrame(frame);
+  }
+
+  /* ---------- Đi quân ---------- */
+  const snapshot = () => ({board: S.board.slice(), turn: S.turn, seen: game() ? null : S.seen, last: S.last, select: S.select, passes: S.passes, caps: S.caps.slice(), k: S.k});
+  function apply(i, res) {
+    const color = S.turn;
+    if (!game()) S.seen = S.board.join('');
+    S.board = res.board; S.last = S.select = i; S.turn = E.other(color); S.passes = 0; S.hint = -1; S.estimate = null;
+    S.caps[color] += res.captured.length;
+    audio.stone();
+    if (res.captured.length) { audio.chime(); burst(res.captured, E.other(color)); }
+  }
+  const refusal = {suicide: 'Tẩu Hỏa Nhập Ma! Đặt vào đó là hết khí (tự sát), Thiên Đạo không cho.', ko: 'Thiên Kiếp Luân Hồi (Ko)! Không được lặp lại thế cờ cũ, hãy đánh nơi khác trước.'};
+  const wrong = d => {
+    S.locked = true; audio.warn(); say('Chưa đúng đạo. Thời gian đảo ngược, thử lại!', 'warn'); render();
+    later(() => { Object.assign(S, S.history.pop()); S.locked = false; say(d.say); render(); }, 1300);
+  };
+
+  function clickPoint(i) {
+    if (S.locked) return;
+    if (game()) return clickGame(i);
+    const d = L.steps[step];
+    if (S.board[i]) { S.select = i; eye = true; render(); return; }
+    if (S.solved) return;
+    if (d.type === 'pick') {
+      if (i !== at(d.answer)) { audio.warn(); say(i === at('A1') ? 'A1 là mắt thật. Nhìn lại mắt kia!' : 'Chỉ chọn một trong hai điểm đang phát sáng.', 'warn'); return; }
+      S.locked = true; say('Chuẩn! Xem Bạch Ngọc khai thác Mắt Giả...', 'good'); render();
+      later(() => { S.turn = E.W; apply(i, E.play(S.board, i, E.W)); S.locked = false; succeed(); }, 800);
+      return;
+    }
+    const res = E.play(S.board, i, S.turn, S.seen);
+    if (d.type === 'ko') {
+      if (res.reason === 'ko') { audio.warn(); succeed(); } else say('Hãy thử đúng điểm A2 đang phát sáng.', 'warn');
+      return;
+    }
+    if (!res.ok) { audio.warn(); say(refusal[res.reason], 'warn'); return; }
+    S.history.push(snapshot());
+    apply(i, res);
+    if (d.line) return followLine(d, i);
+    if (d.hunt) return followHunt(d);
+    if (d.check({p: i, captured: res.captured.length}, S.board)) succeed(); else wrong(d);
+  }
+
+  // Chuỗi nước định sẵn: ngươi đi một, địch đáp một
+  function followLine(d) {
+    const all = d.line.split('|').map(x => x.split(' ')), line = all.find(x => S.history.length && S.board[at(x[0])] && (S.k ? x[1] && at(x[S.k]) === S.last : at(x[0]) === S.last)) || all[0];
+    if (S.last !== at(line[S.k])) return wrong(d);
+    if (S.k === line.length - 1) return succeed();
+    S.locked = true; say('Hay! Địch buộc phải chạy...', 'good'); render();
+    later(() => { const p = at(line[S.k + 1]); apply(p, E.play(S.board, p, S.turn)); S.k += 2; S.locked = false; say('Kết liễu nó!'); render(); }, 700);
+  }
+  // Truy sát: máy đọc trước để xác nhận địch vẫn không thoát
+  function followHunt(d) {
+    const t = at(d.hunt), libs = d.libs || 2;
+    if (!S.board[t]) return succeed();
+    if (!E.canCapture(S.board, t, false, 60, d.quiet ? 1 : 0, libs)) return wrong(d);
+    S.locked = true; render();
+    later(() => {
+      const g = E.group(S.board, t);
+      let moves = E.defences(S.board, t, libs);
+      if (d.reply === 'attack') moves = moves.filter(p => !g.libs.includes(p));
+      const p = moves.find(m => E.play(S.board, m, S.turn).ok);
+      if (p === undefined) { S.turn = E.B; say('Địch hết đường đi. Kết liễu!', 'good'); }
+      else { apply(p, E.play(S.board, p, S.turn)); S.select = S.board[t] ? t : p; say('Địch giãy giụa. Tiếp tục truy sát!'); }
+      S.locked = false; render();
+    }, 600);
+  }
+
+  function succeed() {
+    S.solved = true; S.hint = -1;
+    say(L.steps[step].win, 'good');
+    if (step === L.steps.length - 1) complete(L);
+    render();
+  }
+
+  function complete(lesson) {
+    if (save.done.includes(lesson.id)) return;
+    const was = tierDone(lesson.tier);
+    save.done.push(lesson.id); save.tuvi += lesson.tuvi; persist();
+    if (!was && tierDone(lesson.tier)) later(() => {
+      const all = save.done.length === lessons.all.length;
+      audio.gong();
+      $('ovTitle').textContent = all ? 'ĐẮC ĐẠO' : 'ĐỘT PHÁ CẢNH GIỚI';
+      $('ovText').textContent = all ? `Đạo hữu đã viên mãn mọi cảnh giới với ${save.tuvi} Tu Vi.` : `Chúc mừng đạo hữu viên mãn ${lessons.tiers[lesson.tier].name}! Tu Vi hiện tại: ${save.tuvi}.`;
+      $('overlay').classList.add('show'); $('ovBtn').focus();
+    }, 700);
+  }
+
+  /* ---------- Đối chiến ---------- */
+  const handicapPoints = (n, h) => { const a = n === 9 ? 2 : 3, b = n - 1 - a, m = (n - 1) / 2; return [[b, a], [a, b], [b, b], [a, a], [m, m]].slice(0, h).map(([x, y]) => y * n + x); };
+  const options = () => ({size: +$('oSize').value, foe: +$('oFoe').value, me: +$('oColor').value, hand: +$('oHand').value});
+
+  // G.log ghi mọi nước (chỉ số điểm, -1 = pass) nên có thể dựng lại cả ván
+  function build(o, log) {
+    setSize(o.size); S = fresh(o.size * o.size);
+    G = {...o, log: [], moves: [], komi: o.hand ? 0.5 : 7.5, view: 0, seen: new Set()};
+    handicapPoints(o.size, o.hand).forEach(i => S.board[i] = E.B);
+    if (o.hand) S.turn = E.W;
+    G.seen.add(S.board.join(''));
+    for (const m of log) if (!record(m, true)) break;
+  }
+  function record(i, silent) {
+    const color = S.turn;
+    let res;
+    if (i >= 0) { res = E.play(S.board, i, color, G.seen); if (!res.ok) return false; }
+    const follow = G.view === S.history.length;
+    S.history.push(snapshot()); G.log.push(i);
+    G.moves.push(`${color === 1 ? 'Hắc' : 'Bạch'} ${i < 0 ? 'Thu Công' : nm(i)}`);
+    if (i < 0) { S.passes++; S.turn = E.other(color); S.last = -1; S.hint = -1; S.estimate = null; }
+    else if (silent) { S.board = res.board; S.turn = E.other(color); S.last = i; S.passes = 0; S.caps[color] += res.captured.length; }
+    else apply(i, res);
+    G.seen.add(S.board.join(''));
+    if (follow) G.view = S.history.length;
+    return true;
+  }
+  const store = () => write(GKEY, {o: {size: G.size, foe: G.foe, me: G.me, hand: G.hand}, log: G.log, over: S.over});
+
+  function openGame(fromLesson) {
+    stop(); mode = 'game'; L = null; eye = false;
+    const saved = read(GKEY);
+    if (G) { const o = {size: G.size, foe: G.foe, me: G.me, hand: G.hand}; build(o, G.log); S.over = !!(saved && saved.over); }
+    else if (saved && saved.o) { build(saved.o, saved.log || []); S.over = !!saved.over; }
+    else build(options(), []);
+    $('oSize').value = G.size; $('oFoe').value = G.foe; $('oColor').value = G.me; $('oHand').value = G.hand;
+    $('title').textContent = 'Đối Chiến · Huyền Thiên Kỳ Trận';
+    say(S.over ? 'Ván trước đã kết thúc. Khai cuộc mới nào!' : G.log.length ? 'Ván cờ dang dở vẫn còn đây. Mời tiếp tục.' : fromLesson ? 'Chọn đối thủ rồi khai cuộc. Góc trước, cạnh sau!' : 'Góc vàng, cạnh bạc, bụng cỏ. Mời đạo hữu!');
+    render(); resume();
+  }
+  function newGame() {
+    stop(); build(options(), []); store();
+    say(G.foe ? 'Khai cuộc! Tâm Ma đã vào vị trí.' : 'Hai vị đạo hữu, mời luận kiếm. Hắc đi trước.' );
+    render(); resume();
+  }
+  function resume() {
+    if (S.over) return;
+    if (S.passes >= 2) return startScoring();
+    if (G.foe && S.turn !== G.me) botTurn();
+  }
+  function botTurn() {
+    S.locked = true; buttons();
+    $('say').textContent = 'Tâm Ma đang suy tính...'; $('say').className = '';
+    const started = Date.now();
+    think('chooseMove', [S.board, S.turn, G.seen, S.passes > 0, G.foe, G.komi], i => later(() => {
+      S.locked = false;
+      const bot = S.turn;
+      if (i < 0 || !record(i)) {
+        record(-1); store();
+        if (S.passes >= 2) return startScoring();
+        say('Tâm Ma đã Thu Công (pass). Nếu hết chỗ đáng đánh, ngươi cũng Thu Công để kết toán.');
+      } else {
+        store();
+        const caught = S.caps[bot] - S.history[S.history.length - 1].caps[bot];
+        const atari = E.geo(S.board.length).NB[i].some(n => S.board[n] === E.other(bot) && E.group(S.board, n).libs.length === 1);
+        if (caught) say(`Tâm Ma đoạt ${caught} quân của ngươi. Đạo tâm chớ loạn!`, 'warn');
+        else if (atari) say('Cẩn thận! Quân của ngươi đang Lâm Nguy (atari).', 'warn');
+        else say(`Tâm Ma hạ cờ tại ${nm(i)}. Đến lượt đạo hữu.`);
+      }
+      render();
+    }, Math.max(0, 350 - (Date.now() - started))));
+  }
+  function clickGame(i) {
+    if (S.scoring) {
+      if (!S.over && S.board[i]) {
+        const g = E.group(S.board, i), kill = !S.dead.has(i);
+        g.stones.forEach(s => kill ? S.dead.add(s) : S.dead.delete(s));
+        S.score = E.score(S.board, S.dead, G.komi); render();
+      }
+      return;
+    }
+    if (G.view < S.history.length) { say('Ngươi đang xem lại kỳ phổ. Kéo thanh về nước cuối để đánh tiếp.', 'warn'); return; }
+    if (S.board[i]) { S.select = i; eye = true; render(); return; }
+    if (S.over || !humanTurn()) return;
+    const res = E.play(S.board, i, S.turn, G.seen);
+    if (!res.ok) { audio.warn(); say(refusal[res.reason], 'warn'); return; }
+    record(i); store(); render();
+    if (G.foe) botTurn(); else say(`Đến lượt ${S.turn === 1 ? 'Hắc' : 'Bạch'} Ngọc.`);
+  }
+  function startScoring() {
+    S.scoring = true; S.locked = true; S.select = -1; S.dead = new Set(); S.estimate = null; G.view = S.history.length;
+    S.score = E.score(S.board, S.dead, G.komi);
+    say('Đang kiểm kê tử quân...'); render();
+    think('deadStones', [S.board, S.turn], dead => {
+      S.dead = dead; S.score = E.score(S.board, dead, G.komi); S.locked = false;
+      say(S.over ? 'Ván này đã kết toán.' : 'Hai bên Thu Công. Kiểm tra quân mờ (tử quân) rồi xác nhận kết toán.'); render();
+    });
+  }
+  function result(winner, text) {
+    S.over = true; store();
+    if (G.foe) {
+      const win = winner === G.me;
+      win ? save.win++ : save.loss++; persist();
+      say(`${win ? 'Đắc Đạo' : 'Thất Bại'}! ${text}`, win ? 'good' : 'warn');
+      if (win) { audio.chime(); if (G.size === 9 && !G.hand) complete(lessons.all.find(l => l.free)); }
+    } else say(`${winner === 1 ? 'Hắc' : 'Bạch'} Ngọc chiến thắng! ${text}`, 'good');
+    render();
+  }
+
+  /* ---------- Sự kiện ---------- */
+  function pointAt(e) {
+    const r = svg.getBoundingClientRect();
+    const x = Math.round(((e.clientX - r.left) * 600 / r.width - PAD) / STEP), y = Math.round(((e.clientY - r.top) * 600 / r.height - PAD) / STEP);
+    return x < 0 || y < 0 || x >= N || y >= N ? -1 : y * N + x;
+  }
+  svg.addEventListener('click', e => { const i = pointAt(e); if (i >= 0) clickPoint(i); });
+  svg.addEventListener('pointermove', e => {
+    const i = pointAt(e);
+    const can = !S.locked && !S.solved && !S.scoring && !S.over && (!game() || (G.view === S.history.length && humanTurn()));
+    ghost.innerHTML = e.pointerType === 'mouse' && i >= 0 && !S.board[i] && can ? stone(i, S.turn, 0.42) : '';
+  });
+  svg.addEventListener('pointerleave', () => ghost.innerHTML = '');
+  $('bUndo').onclick = () => {
+    if (!S.history.length) return;
+    if (game()) {
+      stop();
+      const log = G.log.slice(0, -1), o = {size: G.size, foe: G.foe, me: G.me, hand: G.hand};
+      build(o, log);
+      while (G.foe && S.turn !== G.me && log.length) { log.pop(); build(o, log); }
+      store(); say('Hồi Quang! Coi như chưa có gì xảy ra.'); render(); return resume();
+    }
+    stop(); Object.assign(S, S.history.pop()); S.locked = false; S.solved = false; S.hint = -1;
+    say('Hồi Quang! Coi như chưa có gì xảy ra.'); render();
+  };
+  $('bHint').onclick = () => {
+    if (game()) {
+      if (G.view < S.history.length) return;
+      S.locked = true; buttons(); say('Thiên Nhãn đang soi...');
+      return think('chooseMove', [S.board, S.turn, G.seen, false, 3, G.komi], i => {
+        S.locked = false; S.hint = i;
+        say(i < 0 ? 'Thiên Nhãn không thấy nước đáng giá. Nên Thu Công.' : `Thiên Nhãn chỉ về ${nm(i)}. Chỉ là gợi ý, chớ tin mù quáng.`); render();
+      });
+    }
+    const d = L.steps[step];
+    let p;
+    if (d.hunt && S.history.length) {
+      const t = at(d.hunt), g = E.group(S.board, t);
+      p = g.libs.length === 1 ? g.libs[0] : g.libs.find(l => { const r = E.play(S.board, l, S.turn); return r.ok && E.canCapture(r.board, t, false, 60, d.quiet ? 1 : 0, d.libs || 2); });
+    } else if (d.line) { const x = d.line.split('|').map(v => v.split(' ')); p = at((x.find(v => S.k && S.board[at(v[0])] !== undefined && S.board[at(v[1])] === 2) || x[0])[S.k]); }
+    else if (d.hint) p = at(d.hint.split(' ')[0]);
+    else if (d.marks) p = d.marks[0];
+    else p = S.board.findIndex((c, i) => !c && d.check({p: i}, S.board));
+    if (p === undefined || p < 0) return say('Thử Đặt lại rồi đi từ đầu.', 'warn');
+    S.hint = p; say(`Thiên Nhãn hé mở: hãy nhìn ${nm(p)}.`); render();
+  };
+  $('bEye').onclick = () => { eye = !eye; if (eye && (S.select < 0 || !S.board[S.select])) S.select = S.board.findIndex(c => c); render(); if (eye) say('Linh Nhãn khai mở. Chạm vào quân bất kỳ để soi Linh Khí.'); };
+  $('bPass').onclick = () => {
+    if (G.view < S.history.length || !humanTurn()) return;
+    record(-1); store();
+    if (S.passes >= 2) return startScoring();
+    render();
+    if (G.foe) botTurn(); else say(`Đối phương Thu Công. Đến lượt ${S.turn === 1 ? 'Hắc' : 'Bạch'}.`);
+  };
+  $('bResign').onclick = () => {
+    const b = $('bResign');
+    if (b.textContent !== 'Chắc chắn thua?') { b.textContent = 'Chắc chắn thua?'; setTimeout(() => b.textContent = 'Nhận thua', 2500); return; }
+    b.textContent = 'Nhận thua';
+    result(E.other(G.foe ? G.me : S.turn), 'Một bên đã nhận thua.');
+  };
+  $('bEst').onclick = () => {
+    S.locked = true; buttons(); say('Đang bói Thiên Cơ...');
+    think('ownership', [S.board, S.turn, S.board.length > 200 ? 60 : 160], own => {
+      S.locked = false; S.estimate = own.map(v => v > 0.35 ? 1 : v < -0.35 ? 2 : 0);
+      const m = S.estimate.filter(o => o === 1).length - S.estimate.filter(o => o === 2).length - G.komi;
+      say(`Thiên Cơ phỏng đoán: ${m > 0 ? 'Hắc' : 'Bạch'} đang hơn khoảng ${Math.round(Math.abs(m))} điểm. Khai cuộc thì quẻ còn mờ.`); render();
+    });
+  };
+  $('bResume').onclick = () => { S.scoring = false; S.passes = 0; S.dead = new Set(); say('Tiếp tục giao chiến!'); render(); resume(); };
+  $('replay').oninput = () => { G.view = +$('replay').value; render(); };
+  $('bSgf').onclick = () => {
+    const c = i => i < 0 ? '' : String.fromCharCode(97 + i % G.size, 97 + ((i / G.size) | 0));
+    let color = G.hand ? 2 : 1, text = `(;GM[1]FF[4]CA[UTF-8]SZ[${G.size}]KM[${G.komi}]RU[Chinese]`;
+    if (G.hand) text += `HA[${G.hand}]AB${handicapPoints(G.size, G.hand).map(i => `[${c(i)}]`).join('')}`;
+    for (const m of G.log) { text += `;${color === 1 ? 'B' : 'W'}[${c(m)}]`; color = 3 - color; }
+    text += ')';
+    const box = $('sgf'); box.hidden = false; box.value = text; box.select();
+    const fail = () => say('Hãy tự chép đoạn SGF trong ô bên dưới.');
+    try { navigator.clipboard.writeText(text).then(() => say('Đã chép kỳ phổ SGF.', 'good'), fail); } catch (e) { fail(); }
+  };
+  $('bReset').onclick = () => load(L, step);
+  $('bNext').onclick = () => {
+    if (game()) { const s = S.score; return result(s.margin > 0 ? 1 : 2, `${s.margin > 0 ? 'Hắc' : 'Bạch'} hơn ${Math.abs(s.margin)} điểm.`); }
+    if (step + 1 < L.steps.length) load(L, step + 1); else load(lessons.all[lessons.all.indexOf(L) + 1]);
+  };
+  $('bNew').onclick = newGame;
+  $('tabGame').onclick = () => { if (!game()) openGame(); };
+  $('tabStudy').onclick = () => { if (game()) load(firstOpen()); };
+  $('ovBtn').onclick = () => $('overlay').classList.remove('show');
+  $('bSound').onclick = () => $('bSound').textContent = audio.toggle() ? 'Âm: Bật' : 'Âm: Tắt';
+  $('bTheme').onclick = () => { save.theme = save.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = save.theme; persist(); };
+
+  const firstOpen = () => lessons.all.find(l => !l.free && unlocked(l.tier) && !save.done.includes(l.id)) || lessons.all[0];
+  document.documentElement.dataset.theme = save.theme;
+  load(firstOpen());
+  return {load, clickPoint, state: () => ({S, G, mode})};
+})();
+</script>
+</body>
+</html>
